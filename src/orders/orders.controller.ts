@@ -32,5 +32,10 @@ export class OrdersController {
   ) {
     return this.ordersService.updateOrderStatus(id, dto, req.user.role);
   }
+
+  @Patch(':id/cancel')
+  cancelOrder(@Request() req: any, @Param('id') id: string) {
+    return this.ordersService.cancelOrder(req.user.id, id);
+  }
 }
 

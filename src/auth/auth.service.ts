@@ -41,6 +41,7 @@ export class AuthService {
       email: registerDto.email,
       password: hashedPassword,
       fullName: registerDto.fullName,
+      role: registerDto.role || 'buyer',
     });
 
     await this.userRepository.save(user);
@@ -106,8 +107,10 @@ export class AuthService {
   }
 
   async getProfile(userId: string) {
+    console.log('AuthService.getProfile called with userId:', userId);
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) {
+      console.log('AuthService.getProfile: User not found for id:', userId);
       throw new UnauthorizedException('User not found');
     }
     const { password, ...result } = user;
@@ -124,9 +127,12 @@ export class AuthService {
     }
 
     // Update fullName if provided
-    if (updateProfileDto.fullName) {
-      user.fullName = updateProfileDto.fullName;
-    }
+    if (updateProfileDto.fullName) user.fullName = updateProfileDto.fullName;
+    if (updateProfileDto.address) user.address = updateProfileDto.address;
+    if (updateProfileDto.phone) user.phone = updateProfileDto.phone;
+    if (updateProfileDto.bankName) user.bankName = updateProfileDto.bankName;
+    if (updateProfileDto.bankAccountNumber) user.bankAccountNumber = updateProfileDto.bankAccountNumber;
+    if (updateProfileDto.bankAccountHolder) user.bankAccountHolder = updateProfileDto.bankAccountHolder;
 
     // Update password if provided
     if (updateProfileDto.currentPassword && updateProfileDto.newPassword) {

@@ -7,6 +7,8 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { QueryProductDto } from './dto/query-product.dto';
 
+import { UploadsService } from '../uploads/uploads.service';
+
 @Injectable()
 export class ProductsService {
   private readonly logger = new Logger(ProductsService.name);
@@ -16,9 +18,10 @@ export class ProductsService {
     private productsRepository: Repository<Product>,
     @InjectRepository(Category)
     private categoriesRepository: Repository<Category>,
+    private uploadsService: UploadsService,
   ) {}
 
-  async create(createProductDto: CreateProductDto, sellerId: string) {
+  async create(createProductDto: CreateProductDto, sellerId: string, file?: Express.Multer.File) {
     this.logger.log(`Creating product: ${createProductDto.name}`);
 
     const category = await this.categoriesRepository.findOne({
@@ -28,13 +31,28 @@ export class ProductsService {
       throw new NotFoundException('Category not found');
     }
 
+    let imageUrls: string[] = createProductDto.images || [];
+    if (file) {
+      const uploadResult = await this.uploadsService.uploadImage(file.buffer, file.originalname, file.mimetype);
+      imageUrls = [uploadResult.url];
+    }
+
     const product = this.productsRepository.create({
       ...createProductDto,
+      images: imageUrls,
       sellerId,
     });
 
     const saved = await this.productsRepository.save(product);
     return this.findOne(saved.id);
+  }
+
+  async findMyProducts(sellerId: string) {
+    return this.productsRepository.find({
+      where: { sellerId },
+      order: { createdAt: 'DESC' },
+      relations: ['category']
+    });
   }
 
   async findAll(queryDto: QueryProductDto) {
@@ -86,7 +104,7 @@ export class ProductsService {
     return product;
   }
 
-  async update(id: string, updateProductDto: UpdateProductDto, userId: string, userRole: string) {
+  async update(id: string, updateProductDto: UpdateProductDto, userId: string, userRole: string, file?: Express.Multer.File) {
     const product = await this.findOne(id);
 
     if (product.sellerId !== userId && userRole !== 'admin') {
@@ -98,6 +116,11 @@ export class ProductsService {
       if (!category) {
         throw new NotFoundException('Category not found');
       }
+    }
+
+    if (file) {
+      const uploadResult = await this.uploadsService.uploadImage(file.buffer, file.originalname, file.mimetype);
+      product.images = [uploadResult.url];
     }
 
     Object.assign(product, updateProductDto);

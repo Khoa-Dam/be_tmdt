@@ -16,8 +16,23 @@ export class Product {
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   price: number;
 
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+  originalPrice: number;
+
   @Column({ default: 0 })
   stock: number;
+
+  @Column({ default: 0 })
+  sold: number;
+
+  @Column({ type: 'decimal', precision: 2, scale: 1, default: 0 })
+  rating: number;
+
+  @Column({ nullable: true })
+  location: string;
+
+  @Column({ default: 0 })
+  discount: number;
 
   @Column('text', { array: true, default: [] })
   images: string[];

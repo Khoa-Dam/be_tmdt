@@ -190,7 +190,54 @@ export class OrdersService {
     }
 
     order.status = dto.status;
+    order.status = dto.status;
     return this.orderRepo.save(order);
+  }
+
+  async cancelOrder(userId: string, orderId: string) {
+    const order = await this.orderRepo.findOne({
+      where: { id: orderId },
+      relations: ['items', 'items.product'],
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    if (order.userId !== userId) {
+      throw new NotFoundException('Order not found');
+    }
+
+    if (order.status !== 'pending') {
+      throw new BadRequestException('Only pending orders can be cancelled');
+    }
+
+    // Use transaction to ensure consistency
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      // Update order status
+      order.status = 'cancelled';
+      await queryRunner.manager.save(order);
+
+      // Restore stock
+      for (const item of order.items) {
+        if (item.product) {
+          item.product.stock += item.quantity;
+          await queryRunner.manager.save(item.product);
+        }
+      }
+
+      await queryRunner.commitTransaction();
+      return order;
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 }
 

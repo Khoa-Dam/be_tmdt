@@ -1,46 +1,33 @@
-import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import axios from 'axios';
-import FormData from 'form-data';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { v2 as cloudinary } from 'cloudinary';
+import * as streamifier from 'streamifier';
 
 @Injectable()
 export class UploadsService {
-  private get pinataJwt(): string {
-    const token = process.env.PINATA_JWT;
-    if (!token) throw new BadRequestException('PINATA_JWT is not configured');
-    return token;
-  }
-
-  private buildGatewayUrl(cid: string): string {
-    const gw = process.env.PINATA_GATEWAY || 'https://gateway.pinata.cloud/ipfs';
-    return `${gw}/${cid}`;
-  }
-
-  async uploadImage(buffer: Buffer, filename: string, mimeType: string) {
-    try {
-      const form = new FormData();
-      form.append('file', buffer, { filename, contentType: mimeType });
-      form.append('pinataMetadata', JSON.stringify({ name: filename }));
-
-      const res = await axios.post(
-        'https://api.pinata.cloud/pinning/pinFileToIPFS',
-        form,
+  async uploadImage(buffer: Buffer, filename: string, mimeType: string): Promise<{ url: string; public_id: string }> {
+    return new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
         {
-          headers: {
-            Authorization: `Bearer ${this.pinataJwt}`,
-            ...form.getHeaders(),
-          },
-          maxBodyLength: Infinity,
+          folder: 'shopee-clone',
+          resource_type: 'auto',
+          public_id: filename.split('.')[0], // Optional: use filename as public_id
+        },
+        (error, result) => {
+          if (error) {
+            console.error('Cloudinary upload error:', error);
+            return reject(new InternalServerErrorException('Image upload failed'));
+          }
+          if (!result) {
+             return reject(new InternalServerErrorException('Image upload returned no result'));
+          }
+          resolve({
+            url: result.secure_url,
+            public_id: result.public_id,
+          });
         },
       );
 
-      const cid = res.data?.IpfsHash;
-      if (!cid) throw new Error('No CID returned from Pinata');
-      return { cid, url: this.buildGatewayUrl(cid) };
-    } catch (e: any) {
-      if (e?.response?.data) {
-        throw new InternalServerErrorException(e.response.data);
-      }
-      throw new InternalServerErrorException('Pinata upload failed');
-    }
+      streamifier.createReadStream(buffer).pipe(uploadStream);
+    });
   }
 }

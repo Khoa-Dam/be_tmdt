@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToOne, JoinColumn, OneToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, OneToMany } from 'typeorm';
 import { User } from '../../entities/user.entity';
 import { OrderItem } from './orderItem.entity';
 
@@ -31,7 +31,7 @@ export class Order {
   @Column({ type: 'text', nullable: true })
   notes: string;
 
-  @OneToOne(() => User)
+  @ManyToOne(() => User, user => user.orders)
   @JoinColumn({ name: 'userId' })
   user: User;
 

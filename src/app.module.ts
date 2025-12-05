@@ -30,33 +30,17 @@ import { AdminModule } from './admin/admin.module';
     ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => {
-        const databaseUrl = configService.get<string>('DATABASE_URL');
-        
-        // Nếu có DATABASE_URL (Render), dùng nó
-        if (databaseUrl) {
-          return {
-            type: 'postgres',
-            url: databaseUrl,
-            entities: [User, Product, Category, Cart, CartItem, Order, OrderItem, Review, Payment, Voucher],
-            synchronize: configService.get<string>('NODE_ENV') !== 'production',
-            ssl: { rejectUnauthorized: false },
-          };
-        }
-        
-        // Fallback cho local development
-        return {
-          type: 'postgres',
-          host: configService.get<string>('DB_HOST', 'localhost'),
-          port: parseInt(configService.get<string>('DB_PORT', '5432')),
-          username: configService.get<string>('DB_USERNAME', 'admin'),
-          password: configService.get<string>('DB_PASSWORD', 'admin123'),
-          database: configService.get<string>('DB_NAME', 'ecommerce'),
-          entities: [User, Product, Category, Cart, CartItem, Order, OrderItem, Review, Payment, Voucher],
-          synchronize: true,
-        };
-      },
       inject: [ConfigService],
+      useFactory: async (configService: ConfigService) => ({
+        type: 'postgres',
+        host: configService.get<string>('DB_HOST', 'localhost'),
+        port: parseInt(configService.get<string>('DB_PORT', '5432')),
+        username: configService.get<string>('DB_USERNAME', 'postgres'),
+        password: configService.get<string>('DB_PASSWORD', 'postgres'),
+        database: configService.get<string>('DB_NAME', 'shopee_clone'),
+        entities: [User, Product, Category, Cart, CartItem, Order, OrderItem, Review, Payment, Voucher],
+        synchronize: true,
+      }),
     }),
     AuthModule,
     ProductsModule,

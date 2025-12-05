@@ -39,6 +39,7 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'Returns user profile' })
   @ApiResponse({ status: 401, description: 'Unauthorized (no token or invalid token)' })
   async getProfile(@CurrentUser() user: any) {
+    console.log('AuthController.getProfile called with user:', user?.email, user?.id);
     return this.authService.getProfile(user.id);
   }
 

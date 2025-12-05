@@ -40,4 +40,29 @@ export class UpdateProfileDto {
   @MinLength(6)
   @MaxLength(20)
   newPassword?: string;
+
+  @ApiProperty({ example: '123 Main St', description: 'Address', required: false })
+  @IsOptional()
+  @IsString()
+  address?: string;
+
+  @ApiProperty({ example: '0912345678', description: 'Phone number', required: false })
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @ApiProperty({ example: 'Vietcombank', description: 'Bank Name', required: false })
+  @IsOptional()
+  @IsString()
+  bankName?: string;
+
+  @ApiProperty({ example: '1234567890', description: 'Bank Account Number', required: false })
+  @IsOptional()
+  @IsString()
+  bankAccountNumber?: string;
+
+  @ApiProperty({ example: 'NGUYEN VAN A', description: 'Bank Account Holder', required: false })
+  @IsOptional()
+  @IsString()
+  bankAccountHolder?: string;
 }
